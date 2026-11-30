@@ -77,7 +77,7 @@ const LOCAL_NODES = {
   homeKeyword: "家里Socks"
 };
 const TRANSIT = "中转节点";
-const HOME_GROUP = "家宽代理";
+const HOME_GROUP = "落地节点";
 const ATrust = "atrust";
 const MEXC_GROUP = "MEXC";
 
@@ -110,15 +110,15 @@ for (const [sourceName, proxyNames] of subGroups) {
 }
 
 // 寻找原始落地节点，只在内存里复制节点对象，不向仓库写入连接参数。
-// 中转选择全部普通节点；家宽代理只包括来源名包含「家宽」的链式副本。
+// 落地节点包括来源名含「家宽」或「落地」、或节点名称含「落地」的链式副本。
 const transitNames = [...names];
 const homeSourceNames = new Set(
-  [...subGroups].filter(([subName]) => subName.includes("家宽")).flatMap(([, proxyNames]) => proxyNames)
+  [...subGroups].filter(([subName]) => subName.includes("家宽") || subName.includes("落地")).flatMap(([, proxyNames]) => proxyNames)
 );
 const chainedNames = [];
 const usedNodeNames = new Set(names);
 for (const proxy of [...config.proxies]) {
-  if (!proxy || typeof proxy.name !== "string" || !homeSourceNames.has(proxy.name)) continue;
+  if (!proxy || typeof proxy.name !== "string" || !(homeSourceNames.has(proxy.name) || proxy.name.includes("落地"))) continue;
   const base = "链式-" + proxy.name;
   let chainedName = base;
   for (let n = 2; usedNodeNames.has(chainedName) || usedGroupNames.has(chainedName); n++) {
@@ -129,7 +129,7 @@ for (const proxy of [...config.proxies]) {
   chainedNames.push(chainedName);
 }
 if (!chainedNames.length) {
-  throw new Error("未找到订阅来源名称包含「家宽」的节点；请检查 _subName 或 [订阅名] 前缀");
+  throw new Error("未找到落地节点；请检查订阅来源名称是否包含「家宽」或「落地」，或节点名称是否包含「落地」");
 }
 // 禁止把 Sub-Store 的内部元数据写入最终 Mihomo YAML。
 for (const p of config.proxies) {
@@ -250,7 +250,7 @@ config["proxy-groups"] = [
   ...sourceGroups,
 
   // 中转：只列国家和订阅来源策略组，不直接列出节点。
-  // 不包含 MAIN/HOME_GROUP/业务组，防止家宽链式连接出现循环引用。
+  // 不包含 MAIN/HOME_GROUP/业务组，防止落地链式连接出现循环引用。
   {
     name: TRANSIT,
     type: "select",
@@ -261,7 +261,7 @@ config["proxy-groups"] = [
     ]
   },
 
-  // 家宽代理：仅来源「家宽」的链式副本，全部经过「中转节点」。
+  // 落地节点：匹配家宽来源或落地名称的链式副本，全部经过「中转节点」。
   {
     name: HOME_GROUP,
     type: "select",
@@ -308,7 +308,7 @@ config["proxy-groups"] = [
     MAIN, HK, JP, US, SG
   ], "DIRECT"),
 
-  // MEXC 独立出口：默认家宽代理，可手动切换普通组或直连。
+  // MEXC 独立出口：默认落地节点，可手动切换普通组或直连。
   {
     name: MEXC_GROUP,
     type: "select",
@@ -456,15 +456,15 @@ config.rules = [
   "AND,((NETWORK,udp),(DST-PORT,443)),REJECT",
 
   // 本地自定义分流：在通用分流和 GEO 规则之前
-  "DOMAIN-SUFFIX,onitsukatiger.com,家宽代理",
-  "DOMAIN-SUFFIX,onitsukatiger.jp,家宽代理",
-  "DOMAIN-KEYWORD,mercari,家宽代理",
-  "DOMAIN-SUFFIX,mercari.com,家宽代理",
-  "DOMAIN-SUFFIX,mercari.jp,家宽代理",
-  "DOMAIN-SUFFIX,merpay.com,家宽代理",
-  "DOMAIN-SUFFIX,mercdn.net,家宽代理",
+  "DOMAIN-SUFFIX,onitsukatiger.com,落地节点",
+  "DOMAIN-SUFFIX,onitsukatiger.jp,落地节点",
+  "DOMAIN-KEYWORD,mercari,落地节点",
+  "DOMAIN-SUFFIX,mercari.com,落地节点",
+  "DOMAIN-SUFFIX,mercari.jp,落地节点",
+  "DOMAIN-SUFFIX,merpay.com,落地节点",
+  "DOMAIN-SUFFIX,mercdn.net,落地节点",
 
-  // MEXC：主站、现货/合约 API、WebSocket、静态资源均使用家宽出口。
+  // MEXC：主站、现货/合约 API、WebSocket、静态资源均默认使用落地出口。
   // 关键字覆盖 MEXC 旗下新子域与常见镜像域名，但第三方公共 CDN 不做全局劫持。
   "DOMAIN-KEYWORD,mexc,MEXC",
   "DOMAIN-SUFFIX,mexc.com,MEXC",
