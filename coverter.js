@@ -77,7 +77,7 @@ const LOCAL_NODES = {
   homeKeyword: "家里Socks"
 };
 const TRANSIT = "中转节点";
-const HOME_GROUP = "落地节点";
+const HOME_GROUP = "链式节点";
 const ATrust = "atrust";
 const MEXC_GROUP = "MEXC";
 
@@ -110,7 +110,7 @@ for (const [sourceName, proxyNames] of subGroups) {
 }
 
 // 寻找原始落地节点，只在内存里复制节点对象，不向仓库写入连接参数。
-// 落地节点包括来源名含「家宽」或「落地」、或节点名称含「落地」的链式副本。
+// 链式节点包括来源名含「家宽」或「落地」、或节点名称含「落地」的链式副本。
 const transitNames = [...names];
 const homeSourceNames = new Set(
   [...subGroups].filter(([subName]) => subName.includes("家宽") || subName.includes("落地")).flatMap(([, proxyNames]) => proxyNames)
@@ -262,7 +262,7 @@ config["proxy-groups"] = [
     ])]
   },
 
-  // 落地节点：匹配家宽来源或落地名称的链式副本，全部经过「中转节点」。
+  // 链式节点：匹配家宽来源或落地名称的链式副本，全部经过「中转节点」。
   {
     name: HOME_GROUP,
     type: "select",
@@ -309,7 +309,7 @@ config["proxy-groups"] = [
     MAIN, HK, JP, US, SG
   ], "DIRECT"),
 
-  // MEXC 独立出口：默认落地节点，可手动切换普通组或直连。
+  // MEXC 独立出口：默认链式节点，可手动切换普通组或直连。
   {
     name: MEXC_GROUP,
     type: "select",
@@ -457,13 +457,13 @@ config.rules = [
   "AND,((NETWORK,udp),(DST-PORT,443)),REJECT",
 
   // 本地自定义分流：在通用分流和 GEO 规则之前
-  "DOMAIN-SUFFIX,onitsukatiger.com,落地节点",
-  "DOMAIN-SUFFIX,onitsukatiger.jp,落地节点",
-  "DOMAIN-KEYWORD,mercari,落地节点",
-  "DOMAIN-SUFFIX,mercari.com,落地节点",
-  "DOMAIN-SUFFIX,mercari.jp,落地节点",
-  "DOMAIN-SUFFIX,merpay.com,落地节点",
-  "DOMAIN-SUFFIX,mercdn.net,落地节点",
+  "DOMAIN-SUFFIX,onitsukatiger.com,链式节点",
+  "DOMAIN-SUFFIX,onitsukatiger.jp,链式节点",
+  "DOMAIN-KEYWORD,mercari,链式节点",
+  "DOMAIN-SUFFIX,mercari.com,链式节点",
+  "DOMAIN-SUFFIX,mercari.jp,链式节点",
+  "DOMAIN-SUFFIX,merpay.com,链式节点",
+  "DOMAIN-SUFFIX,mercdn.net,链式节点",
 
   // MEXC：主站、现货/合约 API、WebSocket、静态资源均默认使用落地出口。
   // 关键字覆盖 MEXC 旗下新子域与常见镜像域名，但第三方公共 CDN 不做全局劫持。
