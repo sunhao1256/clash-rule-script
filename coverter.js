@@ -249,16 +249,17 @@ config["proxy-groups"] = [
   // 基于 Sub-Store 节点 _subName/_subDisplayName 自动创建订阅分组。
   ...sourceGroups,
 
-  // 中转：只列国家和订阅来源策略组，不直接列出节点。
-  // 不包含 MAIN/HOME_GROUP/业务组，防止落地链式连接出现循环引用。
+  // 中转：国家组、订阅来源组以及全部原始节点，均可手动选择。
+  // 不包含链式副本、MAIN/HOME_GROUP/业务组，防止落地链式连接出现循环引用。
   {
     name: TRANSIT,
     type: "select",
-    proxies: [
+    proxies: [...new Set([
       HK, JP, US, SG,
       ...dynamicRegionNames,
-      ...sourceGroups.map(g => g.name)
-    ]
+      ...sourceGroups.map(g => g.name),
+      ...transitNames
+    ])]
   },
 
   // 落地节点：匹配家宽来源或落地名称的链式副本，全部经过「中转节点」。
