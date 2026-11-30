@@ -64,17 +64,11 @@ if (!names.length) {
 }
 
 const MAIN = "🚀 节点选择";
-const MAIN_AUTO = "♻️ 全部节点自动测速";
 const HK = "🇭🇰 香港节点";
 const JP = "🇯🇵 日本节点";
 const US = "🇺🇸 美国节点";
 const SG = "🇸🇬 新加坡节点";
-const HK_AUTO = "♻️ 香港自动测速";
-const JP_AUTO = "♻️ 日本自动测速";
-const US_AUTO = "♻️ 美国自动测速";
-const SG_AUTO = "♻️ 新加坡自动测速";
 
-const testURL = "https://www.gstatic.com/generate_204";
 
 // 可配置匹配条件：只识别现有本地节点名称，不写入节点连接信息。
 // 修改这里的关键字即可切换落地节点或办公节点；中转节点无需指定关键字。
@@ -103,7 +97,7 @@ for (const proxy of config.proxies) {
   subGroups.get(sourceName).push(proxy.name);
 }
 const sourceGroups = [];
-const usedGroupNames = new Set([MAIN, MAIN_AUTO, HK, JP, US, SG, HK_AUTO, JP_AUTO, US_AUTO, SG_AUTO, TRANSIT, HOME_GROUP, ATrust, MEXC_GROUP,
+const usedGroupNames = new Set([MAIN, HK, JP, US, SG, TRANSIT, HOME_GROUP, ATrust, MEXC_GROUP,
   "🤖 AI 服务", "📺 流媒体", "🔎 Google 服务", "💻 开发服务", "💬 社交通信", "💰 金融服务", "🍎 Apple 服务", "🐟 漏网之鱼"]);
 for (const [sourceName, proxyNames] of subGroups) {
   // 用 Sub-Store 本来的订阅名作为组名，例如 amy，不在代码中固定具体订阅名。
@@ -200,30 +194,21 @@ for (const nodeName of names) {
   regionMap.get(code).nodes.push(nodeName);
 }
 
-function regionGroup(name, nodes, autoName) {
-  return { name, type: "select", proxies: nodes.length ? [...nodes, autoName] : ["DIRECT"] };
-}
-function regionAutoGroup(name, nodes) {
-  return nodes.length ? [{
-    name, type: "url-test", proxies: nodes,
-    url: testURL, interval: 300, tolerance: 50
-  }] : [];
+function regionGroup(name, nodes) {
+  return { name, type: "select", proxies: nodes.length ? [...nodes] : ["DIRECT"] };
 }
 const regionGroups = [];
-const regionTestGroups = [];
 const dynamicRegionNames = [];
 for (const region of regionMap.values()) {
   const groupName = fixedRegionGroups[region.code] ||
     region.emoji + " " + region.display + "节点";
-  const autoName = "♻️ " + region.display + "自动测速";
   if (!fixedRegionGroups[region.code]) {
     // 动态地区与真实节点/订阅名冲突时避免覆盖。
     if (usedGroupNames.has(groupName) || names.includes(groupName)) continue;
     usedGroupNames.add(groupName);
     dynamicRegionNames.push(groupName);
   }
-  regionGroups.push(regionGroup(groupName, region.nodes, autoName));
-  regionTestGroups.push(...regionAutoGroup(autoName, region.nodes));
+  regionGroups.push(regionGroup(groupName, region.nodes));
 }
 // 保留传统四个组名，让已有业务策略的引用始终有效。
 for (const [code, groupName] of Object.entries(fixedRegionGroups)) {
@@ -251,26 +236,15 @@ config["proxy-groups"] = [
   {
     name: MAIN,
     type: "select",
-    // 只展示组；自动测速是可手动选用的独立策略组。
+    // 只展示手动选择的策略组。
     proxies: [
-      MAIN_AUTO,
-      ...regionTestGroups.map(g => g.name),
       ...[HK, JP, US, SG].filter(name => regionGroups.some(g => g.name === name && g.proxies[0] !== "DIRECT")),
       ...dynamicRegionNames,
       ...sourceGroups.map(g => g.name),
       HOME_GROUP
     ]
   },
-  {
-    name: MAIN_AUTO,
-    type: "url-test",
-    proxies: names,
-    url: testURL,
-    interval: 300,
-    tolerance: 50
-  },
   ...regionGroups,
-  ...regionTestGroups,
 
   // 基于 Sub-Store 节点 _subName/_subDisplayName 自动创建订阅分组。
   ...sourceGroups,
@@ -329,7 +303,7 @@ config["proxy-groups"] = [
     HK, JP, US, SG, "DIRECT"
   ]),
 
-  // 金融服务手动指定稳定出口，不接入 url-test 自动切换。
+  // 金融服务手动指定稳定出口。
   serviceGroup("💰 金融服务", [
     MAIN, HK, JP, US, SG
   ], "DIRECT"),
