@@ -118,7 +118,7 @@ const homeSourceNames = new Set(
 const chainedNames = [];
 const usedNodeNames = new Set(names);
 for (const proxy of [...config.proxies]) {
-  if (!proxy || typeof proxy.name !== "string" || !(homeSourceNames.has(proxy.name) || proxy.name.includes("落地"))) continue;
+  if (!proxy || typeof proxy.name !== "string" || !homeSourceNames.has(proxy.name)) continue;
   const base = "链式-" + proxy.name;
   let chainedName = base;
   for (let n = 2; usedNodeNames.has(chainedName) || usedGroupNames.has(chainedName); n++) {
