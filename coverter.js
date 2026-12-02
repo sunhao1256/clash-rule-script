@@ -19,6 +19,8 @@ if (!config || typeof config !== "object" || Array.isArray(config)) {
   throw new Error("无效的 Mihomo YAML 配置");
 }
 
+config["unified-delay"] = true;
+
 // ==============================
 // 1. TUN 修复
 // ==============================
