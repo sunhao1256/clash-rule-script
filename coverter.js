@@ -130,9 +130,7 @@ for (const proxy of [...config.proxies]) {
   config.proxies.push({ ...proxy, name: chainedName, "dialer-proxy": TRANSIT });
   chainedNames.push(chainedName);
 }
-if (!chainedNames.length) {
-  throw new Error("未找到落地节点；请检查订阅来源名称是否包含「家宽」或「落地」，或节点名称是否包含「落地」");
-}
+// 没有匹配到家宽/落地来源时，不中断通用订阅转换；链式节点组稍后回退到 DIRECT。
 // 禁止把 Sub-Store 的内部元数据写入最终 Mihomo YAML。
 for (const p of config.proxies) {
   if (!p || typeof p !== "object") continue;
@@ -268,7 +266,8 @@ config["proxy-groups"] = [
   {
     name: HOME_GROUP,
     type: "select",
-    proxies: chainedNames
+    // 当前订阅没有家宽/落地节点时使用 DIRECT，避免整个订阅转换失败。
+    proxies: chainedNames.length ? chainedNames : ["DIRECT"]
   },
 
   {
