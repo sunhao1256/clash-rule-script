@@ -82,6 +82,7 @@ const TRANSIT = "中转节点";
 const HOME_GROUP = "链式节点";
 const ATrust = "atrust";
 const MEXC_GROUP = "MEXC";
+const HOME_LAN_GROUP = "🏠 家庭内网";
 
 // _subName 是 Sub-Store 内部来源标识，并非 Mihomo 支持的节点属性。
 // 只取来源标签用于运行时动态分组；正式输出之前清理内部元数据。
@@ -99,7 +100,7 @@ for (const proxy of config.proxies) {
   subGroups.get(sourceName).push(proxy.name);
 }
 const sourceGroups = [];
-const usedGroupNames = new Set([MAIN, HK, JP, US, SG, TRANSIT, HOME_GROUP, ATrust, MEXC_GROUP,
+const usedGroupNames = new Set([MAIN, HK, JP, US, SG, TRANSIT, HOME_GROUP, HOME_LAN_GROUP, ATrust, MEXC_GROUP,
   "🤖 AI 服务", "📺 流媒体", "🔎 Google 服务", "💻 开发服务", "💬 社交通信", "💰 金融服务", "🍎 Apple 服务", "🐟 漏网之鱼"]);
 for (const [sourceName, proxyNames] of subGroups) {
   // 用 Sub-Store 本来的订阅名作为组名，例如 amy，不在代码中固定具体订阅名。
@@ -139,6 +140,13 @@ for (const p of config.proxies) {
   }
 }
 
+
+// 自动识别 Mihomo 原生 Tailscale 出站节点，供家庭内网策略组使用。
+const tailscaleProxyNames = [...new Set(
+  config.proxies
+    .filter(p => p && p.type === "tailscale" && typeof p.name === "string")
+    .map(p => p.name)
+)];
 
 // 按节点地区标签动态生成国家/地区组；支持国旗、常见中文/英文名称及国家代码。
 // 没有地区标签的节点继续留在来源分组，不会被错误划到某个国家。
@@ -249,6 +257,13 @@ config["proxy-groups"] = [
   // 基于 Sub-Store 节点 _subName/_subDisplayName 自动创建订阅分组。
   ...sourceGroups,
 
+  // 家庭内网：在家选择 DIRECT，外出时选择已导入的 Mihomo Tailscale 节点。
+  {
+    name: HOME_LAN_GROUP,
+    type: "select",
+    proxies: [...new Set(["DIRECT", ...tailscaleProxyNames])]
+  },
+
   // 中转：国家组、订阅来源组以及全部原始节点，均可手动选择。
   // 不包含链式副本、MAIN/HOME_GROUP/业务组，防止落地链式连接出现循环引用。
   {
@@ -342,7 +357,7 @@ const domesticDoh = [
   "https://223.5.5.5/dns-query#DIRECT",
   "https://1.12.12.12/dns-query#DIRECT"
 ];
-const localDns = ["192.168.31.1#DIRECT"];
+const localDns = ["192.168.31.1#" + HOME_LAN_GROUP];
 const overseasDoh = [
   "https://cloudflare-dns.com/dns-query#" + MAIN,
   "https://dns.google/dns-query#" + MAIN
@@ -437,9 +452,13 @@ config["geox-url"] = {
 // ==============================
 
 config.rules = [
-  // 私有域名及局域网优先直连
+  // 家庭内网：在家选择 DIRECT，外出选择 Tailscale。
+  "DOMAIN-SUFFIX,lulu," + HOME_LAN_GROUP,
+  "IP-CIDR,192.168.31.0/24," + HOME_LAN_GROUP + ",no-resolve",
+  "IP-CIDR,100.64.0.0/10," + HOME_LAN_GROUP + ",no-resolve",
+
+  // 其他私有域名及局域网保持直连
   "RULE-SET,Private_Domain,DIRECT",
-  "DOMAIN-SUFFIX,lulu,DIRECT",
   "DOMAIN-SUFFIX,localhost,DIRECT",
   "DOMAIN-SUFFIX,local,DIRECT",
   "DOMAIN-SUFFIX,lan,DIRECT",
@@ -450,7 +469,6 @@ config.rules = [
   "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
   "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
   "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
-  "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
   "IP-CIDR6,fc00::/7,DIRECT,no-resolve",
   "IP-CIDR6,fe80::/10,DIRECT,no-resolve",
 
