@@ -80,6 +80,7 @@ const LOCAL_NODES = {
 };
 const TRANSIT = "中转节点";
 const HOME_GROUP = "链式节点";
+const RESIDENTIAL_GROUP = "家宽落地";
 const ATrust = "atrust";
 const MEXC_GROUP = "MEXC";
 const HOME_LAN_GROUP = "🏠 家庭内网";
@@ -100,7 +101,7 @@ for (const proxy of config.proxies) {
   subGroups.get(sourceName).push(proxy.name);
 }
 const sourceGroups = [];
-const usedGroupNames = new Set([MAIN, HK, JP, US, SG, TRANSIT, HOME_GROUP, HOME_LAN_GROUP, ATrust, MEXC_GROUP,
+const usedGroupNames = new Set([MAIN, HK, JP, US, SG, TRANSIT, HOME_GROUP, RESIDENTIAL_GROUP, HOME_LAN_GROUP, ATrust, MEXC_GROUP,
   "🤖 AI 服务", "📺 流媒体", "🔎 Google 服务", "💻 开发服务", "💬 社交通信", "💰 金融服务", "🍎 Apple 服务", "🐟 漏网之鱼"]);
 for (const [sourceName, proxyNames] of subGroups) {
   // 用 Sub-Store 本来的订阅名作为组名，例如 amy，不在代码中固定具体订阅名。
@@ -240,17 +241,25 @@ function serviceGroup(name, options = [], first = MAIN) {
   };
 }
 
+// 节点选择与家宽落地共享同一组候选项，互相独立选择，不互相引用。
+const selectableGroups = [
+  ...[HK, JP, US, SG].filter(name => regionGroups.some(g => g.name === name && g.proxies[0] !== "DIRECT")),
+  ...dynamicRegionNames,
+  ...sourceGroups.map(g => g.name),
+  HOME_GROUP
+];
+
 config["proxy-groups"] = [
   {
     name: MAIN,
     type: "select",
-    // 只展示手动选择的策略组。
-    proxies: [
-      ...[HK, JP, US, SG].filter(name => regionGroups.some(g => g.name === name && g.proxies[0] !== "DIRECT")),
-      ...dynamicRegionNames,
-      ...sourceGroups.map(g => g.name),
-      HOME_GROUP
-    ]
+    proxies: [...selectableGroups]
+  },
+  {
+    name: RESIDENTIAL_GROUP,
+    type: "select",
+    // 优先保留原有链式出口；候选组与节点选择一致。
+    proxies: [...new Set([HOME_GROUP, ...selectableGroups])]
   },
   ...regionGroups,
 
@@ -476,13 +485,19 @@ config.rules = [
   "AND,((NETWORK,udp),(DST-PORT,443)),REJECT",
 
   // 本地自定义分流：在通用分流和 GEO 规则之前
-  "DOMAIN-SUFFIX,onitsukatiger.com,链式节点",
-  "DOMAIN-SUFFIX,onitsukatiger.jp,链式节点",
-  "DOMAIN-KEYWORD,mercari,链式节点",
-  "DOMAIN-SUFFIX,mercari.com,链式节点",
-  "DOMAIN-SUFFIX,mercari.jp,链式节点",
-  "DOMAIN-SUFFIX,merpay.com,链式节点",
-  "DOMAIN-SUFFIX,mercdn.net,链式节点",
+  "DOMAIN-SUFFIX,onitsukatiger.com,家宽落地",
+  "DOMAIN-SUFFIX,onitsukatiger.jp,家宽落地",
+  "DOMAIN-KEYWORD,mercari,家宽落地",
+  "DOMAIN-SUFFIX,mercari.com,家宽落地",
+  "DOMAIN-SUFFIX,mercari.jp,家宽落地",
+  "DOMAIN-SUFFIX,merpay.com,家宽落地",
+  "DOMAIN-SUFFIX,mercdn.net,家宽落地",
+
+  // AWS 控制台及服务；GitHub 的专用 S3 资源仍走开发服务（单独精确规则）。
+  "DOMAIN-SUFFIX,aws.amazon.com,家宽落地",
+  "DOMAIN-SUFFIX,console.aws.amazon.com,家宽落地",
+  "DOMAIN-SUFFIX,awsstatic.com,家宽落地",
+  "DOMAIN-SUFFIX,signin.aws,家宽落地",
 
   // MEXC：主站、现货/合约 API、WebSocket、静态资源均默认使用落地出口。
   // 关键字覆盖 MEXC 旗下新子域与常见镜像域名，但第三方公共 CDN 不做全局劫持。
