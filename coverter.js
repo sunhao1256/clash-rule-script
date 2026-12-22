@@ -242,7 +242,7 @@ function serviceGroup(name, options = [], first = MAIN) {
   };
 }
 
-// 节点选择与家宽落地共享同一组候选项，互相独立选择，不互相引用。
+// 节点选择保留国家、订阅来源及链式节点候选项。
 const selectableGroups = [
   ...[HK, JP, US, SG].filter(name => regionGroups.some(g => g.name === name && g.proxies[0] !== "DIRECT")),
   ...dynamicRegionNames,
@@ -259,8 +259,8 @@ config["proxy-groups"] = [
   {
     name: RESIDENTIAL_GROUP,
     type: "select",
-    // 优先保留原有链式出口；候选组与节点选择一致。
-    proxies: [...new Set([HOME_GROUP, ...selectableGroups])]
+    // 默认链式出口，也可手动直连。
+    proxies: [HOME_GROUP, "DIRECT"]
   },
   ...regionGroups,
 
