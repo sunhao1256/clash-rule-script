@@ -242,7 +242,7 @@ function serviceGroup(name, options = [], first = MAIN) {
   };
 }
 
-// 节点选择保留国家、订阅来源及链式节点候选项。
+// 节点选择与家宽落地共享同一组候选项，互相独立选择，不互相引用。
 const selectableGroups = [
   ...[HK, JP, US, SG].filter(name => regionGroups.some(g => g.name === name && g.proxies[0] !== "DIRECT")),
   ...dynamicRegionNames,
@@ -259,8 +259,8 @@ config["proxy-groups"] = [
   {
     name: RESIDENTIAL_GROUP,
     type: "select",
-    // 默认链式出口，也可手动直连。
-    proxies: [HOME_GROUP, "DIRECT"]
+    // 优先保留原有链式出口；候选组与节点选择一致。
+    proxies: [...new Set([HOME_GROUP, ...selectableGroups])]
   },
   ...regionGroups,
 
@@ -309,11 +309,11 @@ config["proxy-groups"] = [
     ]
   },
 
-  // Claude 独立分流，固定引用家宽落地，不提供其他出口。
+  // Claude 独立分流，固定引用链式节点，不提供其他出口。
   {
     name: CLAUDE_GROUP,
     type: "select",
-    proxies: [RESIDENTIAL_GROUP]
+    proxies: [HOME_GROUP]
   },
 
   serviceGroup("🤖 AI 服务", [
@@ -631,7 +631,7 @@ config.rules = [
   "DOMAIN-SUFFIX,interactivebrokers.com,💰 金融服务",
   "DOMAIN-SUFFIX,ibkr.com,💰 金融服务",
 
-  // Claude：网页、API、客户端及专用资源统一走家宽落地。
+  // Claude：网页、API、客户端及专用资源统一走链式节点。
   "DOMAIN-SUFFIX,anthropic.com," + CLAUDE_GROUP,
   "DOMAIN-SUFFIX,claude.ai," + CLAUDE_GROUP,
   "DOMAIN-SUFFIX,claude.com," + CLAUDE_GROUP,
