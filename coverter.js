@@ -83,7 +83,6 @@ const HOME_GROUP = "链式节点";
 const RESIDENTIAL_GROUP = "家宽落地";
 const CLAUDE_GROUP = "Claude";
 const ATrust = "atrust";
-const MEXC_GROUP = "MEXC";
 const HOME_LAN_GROUP = "🏠 家庭内网";
 
 // _subName 是 Sub-Store 内部来源标识，并非 Mihomo 支持的节点属性。
@@ -102,7 +101,7 @@ for (const proxy of config.proxies) {
   subGroups.get(sourceName).push(proxy.name);
 }
 const sourceGroups = [];
-const usedGroupNames = new Set([MAIN, HK, JP, US, SG, TRANSIT, HOME_GROUP, RESIDENTIAL_GROUP, CLAUDE_GROUP, HOME_LAN_GROUP, ATrust, MEXC_GROUP,
+const usedGroupNames = new Set([MAIN, HK, JP, US, SG, TRANSIT, HOME_GROUP, RESIDENTIAL_GROUP, CLAUDE_GROUP, HOME_LAN_GROUP, ATrust,
   "🤖 AI 服务", "📺 流媒体", "🔎 Google 服务", "💻 开发服务", "💬 社交通信", "💰 金融服务", "🍎 Apple 服务", "🐟 漏网之鱼"]);
 for (const [sourceName, proxyNames] of subGroups) {
   // 用 Sub-Store 本来的订阅名作为组名，例如 amy，不在代码中固定具体订阅名。
@@ -342,19 +341,6 @@ config["proxy-groups"] = [
     MAIN, HK, JP, US, SG
   ], "DIRECT"),
 
-  // MEXC 独立出口：默认链式节点，可手动切换普通组或直连。
-  {
-    name: MEXC_GROUP,
-    type: "select",
-    proxies: [
-      HOME_GROUP, MAIN,
-      HK, JP, US, SG,
-      ...dynamicRegionNames,
-      ...sourceGroups.map(g => g.name),
-      "DIRECT"
-    ]
-  },
-
   // Apple 默认 DIRECT
   serviceGroup("🍎 Apple 服务", [
     MAIN, HK, JP, US
@@ -507,20 +493,20 @@ config.rules = [
   "DOMAIN-SUFFIX,awsstatic.com,家宽落地",
   "DOMAIN-SUFFIX,signin.aws,家宽落地",
 
-  // MEXC：主站、现货/合约 API、WebSocket、静态资源均默认使用落地出口。
+  // MEXC：并入家宽落地，不再建立独立策略组。
   // 关键字覆盖 MEXC 旗下新子域与常见镜像域名，但第三方公共 CDN 不做全局劫持。
-  "DOMAIN-KEYWORD,mexc,MEXC",
-  "DOMAIN-SUFFIX,mexc.com,MEXC",
-  "DOMAIN-SUFFIX,mexc.co,MEXC",
-  "DOMAIN-SUFFIX,mexc.io,MEXC",
-  "DOMAIN-SUFFIX,mexc.in,MEXC",
-  "DOMAIN-SUFFIX,mexc.me,MEXC",
-  "DOMAIN-SUFFIX,mexc.fm,MEXC",
-  "DOMAIN-SUFFIX,mexceu.com,MEXC",
-  "DOMAIN-SUFFIX,static.mocortech.com,MEXC",
-  "DOMAIN-SUFFIX,public.mocortech.com,MEXC",
-  "DOMAIN-SUFFIX,trochilus-web.gotoda.co,MEXC",
-  "DOMAIN-SUFFIX,trochi.gotoda.co,MEXC",
+  "DOMAIN-KEYWORD,mexc," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,mexc.com," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,mexc.co," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,mexc.io," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,mexc.in," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,mexc.me," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,mexc.fm," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,mexceu.com," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,static.mocortech.com," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,public.mocortech.com," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,trochilus-web.gotoda.co," + RESIDENTIAL_GROUP,
+  "DOMAIN-SUFFIX,trochi.gotoda.co," + RESIDENTIAL_GROUP,
 
   // 游戏下载、系统更新、国内视频：参考订阅的明确直连下载域名。
   "DOMAIN,assets1.xboxlive.com,DIRECT",
