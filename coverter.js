@@ -309,11 +309,11 @@ config["proxy-groups"] = [
     ]
   },
 
-  // Claude 独立分流，固定引用链式节点，不提供其他出口。
+  // Claude 独立分流：唯一候选为「链式节点」，与家宽落地独立。
   {
     name: CLAUDE_GROUP,
     type: "select",
-    proxies: [HOME_GROUP]
+    proxies: ["链式节点"]
   },
 
   serviceGroup("🤖 AI 服务", [
