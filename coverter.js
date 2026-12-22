@@ -81,6 +81,7 @@ const LOCAL_NODES = {
 const TRANSIT = "中转节点";
 const HOME_GROUP = "链式节点";
 const RESIDENTIAL_GROUP = "家宽落地";
+const CLAUDE_GROUP = "Claude";
 const ATrust = "atrust";
 const MEXC_GROUP = "MEXC";
 const HOME_LAN_GROUP = "🏠 家庭内网";
@@ -101,7 +102,7 @@ for (const proxy of config.proxies) {
   subGroups.get(sourceName).push(proxy.name);
 }
 const sourceGroups = [];
-const usedGroupNames = new Set([MAIN, HK, JP, US, SG, TRANSIT, HOME_GROUP, RESIDENTIAL_GROUP, HOME_LAN_GROUP, ATrust, MEXC_GROUP,
+const usedGroupNames = new Set([MAIN, HK, JP, US, SG, TRANSIT, HOME_GROUP, RESIDENTIAL_GROUP, CLAUDE_GROUP, HOME_LAN_GROUP, ATrust, MEXC_GROUP,
   "🤖 AI 服务", "📺 流媒体", "🔎 Google 服务", "💻 开发服务", "💬 社交通信", "💰 金融服务", "🍎 Apple 服务", "🐟 漏网之鱼"]);
 for (const [sourceName, proxyNames] of subGroups) {
   // 用 Sub-Store 本来的订阅名作为组名，例如 amy，不在代码中固定具体订阅名。
@@ -306,6 +307,13 @@ config["proxy-groups"] = [
       )],
       "DIRECT"
     ]
+  },
+
+  // Claude 独立分流，固定引用家宽落地，不提供其他出口。
+  {
+    name: CLAUDE_GROUP,
+    type: "select",
+    proxies: [RESIDENTIAL_GROUP]
   },
 
   serviceGroup("🤖 AI 服务", [
@@ -623,13 +631,17 @@ config.rules = [
   "DOMAIN-SUFFIX,interactivebrokers.com,💰 金融服务",
   "DOMAIN-SUFFIX,ibkr.com,💰 金融服务",
 
-  // AI
+  // Claude：网页、API、客户端及专用资源统一走家宽落地。
+  "DOMAIN-SUFFIX,anthropic.com," + CLAUDE_GROUP,
+  "DOMAIN-SUFFIX,claude.ai," + CLAUDE_GROUP,
+  "DOMAIN-SUFFIX,claude.com," + CLAUDE_GROUP,
+  "DOMAIN-SUFFIX,claudeusercontent.com," + CLAUDE_GROUP,
+
+  // 其他 AI
   "DOMAIN-SUFFIX,openai.com,🤖 AI 服务",
   "DOMAIN-SUFFIX,chatgpt.com,🤖 AI 服务",
   "DOMAIN-SUFFIX,oaistatic.com,🤖 AI 服务",
   "DOMAIN-SUFFIX,oaiusercontent.com,🤖 AI 服务",
-  "DOMAIN-SUFFIX,anthropic.com,🤖 AI 服务",
-  "DOMAIN-SUFFIX,claude.ai,🤖 AI 服务",
   "DOMAIN-SUFFIX,gemini.google.com,🤖 AI 服务",
   "DOMAIN-SUFFIX,perplexity.ai,🤖 AI 服务",
   "DOMAIN-SUFFIX,copilot.microsoft.com,🤖 AI 服务",
