@@ -313,7 +313,7 @@ config["proxy-groups"] = [
   {
     name: CLAUDE_GROUP,
     type: "select",
-    proxies: ["链式节点"]
+    proxies: [HOME_GROUP]
   },
 
   serviceGroup("🤖 AI 服务", [
