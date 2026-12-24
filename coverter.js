@@ -436,6 +436,56 @@ config["rule-providers"].Advertising = {
   interval: 86400
 };
 
+
+// AI 在线规则集：使用 VPSDance 上游 Mihomo YAML，每天刷新。
+for (const [name, file] of [
+  ["AI_Anthropic", "anthropic"],
+  ["AI_Overseas", "global"],
+  ["AI_China", "cn"]
+]) {
+  config["rule-providers"][name] = {
+    type: "http",
+    behavior: "classical",
+    format: "yaml",
+    url: "https://raw.githubusercontent.com/VPSDance/ai-proxy-rules/main/rules/clash/" + file + ".yaml",
+    path: "./ruleset/" + name + ".yaml",
+    interval: 86400
+  };
+}
+
+// 共享平台/监控服务不应因 AI 合集而强制切换出口。
+// Anthropic 上游还包含较宽泛的网段及 ASN；精确入站网段由下面的本地规则补充。
+const aiSharedExclusions = [
+  "DOMAIN,storage.googleapis.com",
+  "DOMAIN,cdn.growthbook.io",
+  "DOMAIN,cdn.usefathom.com",
+  "DOMAIN-SUFFIX,intercom.io",
+  "DOMAIN-SUFFIX,intercomcdn.com",
+  "DOMAIN-SUFFIX,statsigapi.net",
+  "DOMAIN,api.statsig.com",
+  "DOMAIN-KEYWORD,datadog",
+  "DOMAIN-KEYWORD,sentry",
+  "DOMAIN-KEYWORD,sift",
+  "IP-CIDR,160.79.104.0/21,no-resolve",
+  "IP-CIDR6,2607:6bc0::/32,no-resolve",
+  "IP-ASN,399358,no-resolve"
+];
+const otherAiExclusions = [
+  ...aiSharedExclusions,
+  "DOMAIN,api.cloudflare.com",
+  "DOMAIN,challenges.cloudflare.com",
+  "DOMAIN,js.stripe.com",
+  "DOMAIN,location.microsoft.com",
+  "DOMAIN,developer.meta.com",
+  "DOMAIN-SUFFIX,githubcopilot.com"
+];
+
+function aiProviderRule(provider, exclusions, target) {
+  // 先匹配规则集，仅对命中的流量检查排除条件。
+  const predicates = exclusions.map(rule => "(NOT,((" + rule + ")))");
+  return "AND,(" + ["(RULE-SET," + provider + ")", ...predicates].join(",") + ")," + target;
+}
+
 // ==============================
 // 6. GEO 数据
 // ==============================
@@ -609,6 +659,7 @@ config.rules = [
   "DOMAIN-SUFFIX,instagram.com,💬 社交通信",
   "DOMAIN-SUFFIX,cdninstagram.com,💬 社交通信",
   "DOMAIN-SUFFIX,threads.net,💬 社交通信",
+  "DOMAIN-SUFFIX,grok.x.com,🤖 AI 服务",
   "DOMAIN-SUFFIX,x.com,💬 社交通信",
   "DOMAIN-SUFFIX,twitter.com,💬 社交通信",
   "DOMAIN-SUFFIX,twimg.com,💬 社交通信",
@@ -617,13 +668,19 @@ config.rules = [
   "DOMAIN-SUFFIX,interactivebrokers.com,💰 金融服务",
   "DOMAIN-SUFFIX,ibkr.com,💰 金融服务",
 
-  // Claude：网页、API、客户端及专用资源统一走链式节点。
+  // Claude：保留核心域名作为规则集未下载时的兜底，并匹配官方入站 IP。
   "DOMAIN-SUFFIX,anthropic.com," + CLAUDE_GROUP,
   "DOMAIN-SUFFIX,claude.ai," + CLAUDE_GROUP,
   "DOMAIN-SUFFIX,claude.com," + CLAUDE_GROUP,
   "DOMAIN-SUFFIX,claudeusercontent.com," + CLAUDE_GROUP,
+  "DOMAIN,claude.googleapis.com," + CLAUDE_GROUP,
+  "IP-CIDR,160.79.104.0/23," + CLAUDE_GROUP + ",no-resolve",
+  "IP-CIDR,153.61.224.0/22," + CLAUDE_GROUP + ",no-resolve",
+  "IP-CIDR6,2607:6bc0::/48," + CLAUDE_GROUP + ",no-resolve",
+  aiProviderRule("AI_Anthropic", aiSharedExclusions, CLAUDE_GROUP),
 
-  // 其他 AI
+  // 国内 AI 直连，海外 AI 统一走现有 AI 服务组。
+  "RULE-SET,AI_China,DIRECT",
   "DOMAIN-SUFFIX,openai.com,🤖 AI 服务",
   "DOMAIN-SUFFIX,chatgpt.com,🤖 AI 服务",
   "DOMAIN-SUFFIX,oaistatic.com,🤖 AI 服务",
@@ -631,6 +688,7 @@ config.rules = [
   "DOMAIN-SUFFIX,gemini.google.com,🤖 AI 服务",
   "DOMAIN-SUFFIX,perplexity.ai,🤖 AI 服务",
   "DOMAIN-SUFFIX,copilot.microsoft.com,🤖 AI 服务",
+  aiProviderRule("AI_Overseas", otherAiExclusions, "🤖 AI 服务"),
 
   // 流媒体
   "DOMAIN-SUFFIX,youtube.com,📺 流媒体",
