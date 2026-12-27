@@ -356,10 +356,9 @@ config["proxy-groups"] = [
 // ==============================
 // OpenClash 通常由 dnsmasq 占用 53，保留原监听端口。
 const dnsListen = config.dns?.listen || "0.0.0.0:1053";
-// 国内 DNS 使用常规 UDP/TCP，避开 DoH 的 QUIC/HTTP3 握手异常。
-const domesticDns = [
-  "223.5.5.5#DIRECT",
-  "tcp://119.29.29.29#DIRECT"
+const domesticDoh = [
+  "https://223.5.5.5/dns-query#DIRECT",
+  "https://1.12.12.12/dns-query#DIRECT"
 ];
 const localDns = ["192.168.31.1#" + HOME_LAN_GROUP];
 const overseasDoh = [
@@ -383,27 +382,15 @@ config.dns = {
     "+.arpa": localDns,
     "+.ts.net": localDns,
     "rule-set:Private_Domain": localDns,
-    "+.xiaohongshu.com": domesticDns,
-    "+.xhscdn.com": domesticDns,
-    "+.xhscdn.net": domesticDns,
-    "+.fengkongcloud.com": domesticDns,
-    "rule-set:CN_Domain": domesticDns
+    "+.xiaohongshu.com": domesticDoh,
+    "+.xhscdn.com": domesticDoh,
+    "+.xhscdn.net": domesticDoh,
+    "+.fengkongcloud.com": domesticDoh,
+    "rule-set:CN_Domain": domesticDoh
   },
-  // 未收录的国内域名也先采用国内 DNS；非中国 IP 等结果使用海外备用解析。
-  nameserver: domesticDns,
-  fallback: overseasDoh,
-  "fallback-filter": {
-    geoip: true,
-    "geoip-code": "CN",
-    ipcidr: ["240.0.0.0/4", "0.0.0.0/32", "127.0.0.1/32"],
-    domain: [
-      "+.google.com", "+.googleapis.com", "+.youtube.com",
-      "+.openai.com", "+.chatgpt.com", "+.anthropic.com", "+.claude.ai",
-      "+.claude.com"
-    ]
-  },
+  nameserver: overseasDoh,
   "proxy-server-nameserver": ["223.5.5.5#DIRECT", "119.29.29.29#DIRECT"],
-  "direct-nameserver": domesticDns,
+  "direct-nameserver": domesticDoh,
   // 内网域名必须继续使用本地 DNS，避免 DIRECT 阶段重新解析失败。
   "direct-nameserver-follow-policy": true,
   "enhanced-mode": "fake-ip",
@@ -498,7 +485,7 @@ config.rules = [
   "DOMAIN-SUFFIX,xhscdn.net,DIRECT",
   "DOMAIN-SUFFIX,fengkongcloud.com,DIRECT",
 
-  // 不全局拦截 UDP 443：国内 CDN/视频及其他 QUIC 流量按正常分流规则处理。
+  // UDP 443 按常规分流处理，不全局拦截。
 
   // 本地自定义分流：在通用分流和 GEO 规则之前
   "DOMAIN-SUFFIX,onitsukatiger.com,家宽落地",
