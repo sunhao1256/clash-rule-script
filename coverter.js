@@ -382,6 +382,10 @@ config.dns = {
     "+.arpa": localDns,
     "+.ts.net": localDns,
     "rule-set:Private_Domain": localDns,
+    "+.xiaohongshu.com": domesticDoh,
+    "+.xhscdn.com": domesticDoh,
+    "+.xhscdn.net": domesticDoh,
+    "+.fengkongcloud.com": domesticDoh,
     "rule-set:CN_Domain": domesticDoh
   },
   nameserver: overseasDoh,
@@ -474,6 +478,12 @@ config.rules = [
   "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
   "IP-CIDR6,fc00::/7,DIRECT,no-resolve",
   "IP-CIDR6,fe80::/10,DIRECT,no-resolve",
+
+  // 小红书及图片/视频 CDN 优先直连，允许其正常使用 QUIC。
+  "DOMAIN-SUFFIX,xiaohongshu.com,DIRECT",
+  "DOMAIN-SUFFIX,xhscdn.com,DIRECT",
+  "DOMAIN-SUFFIX,xhscdn.net,DIRECT",
+  "DOMAIN-SUFFIX,fengkongcloud.com,DIRECT",
 
   // 禁止公网 QUIC，促使浏览器回退 TCP。
   "AND,((NETWORK,udp),(DST-PORT,443)),REJECT",
