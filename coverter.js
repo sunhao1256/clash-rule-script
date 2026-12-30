@@ -6,7 +6,7 @@
  * 默认：
  * Apple -> DIRECT
  * 其他业务 -> 🚀 节点选择
- * 所有策略组手动选择，无自动测速
+ * 默认手动选择；可通过 urlTest 参数额外生成自动测速组
  */
 
 const source = $content ?? $files?.[0] ?? "{}";
@@ -241,11 +241,37 @@ function serviceGroup(name, options = [], first = MAIN) {
   };
 }
 
+// 可选 URL 参数：#noCache&urlTest=来源A,来源B
+// 未传参数或来源不存在时，不创建自动测速组。
+const urlTestRequested = new Set(
+  String(typeof $arguments !== "undefined" ? ($arguments?.urlTest ?? "") : "")
+    .split(/[,，]/).map(v => v.trim()).filter(Boolean)
+);
+const urlTestGroups = [];
+for (const group of [...sourceGroups, ...regionGroups]) {
+  if (!urlTestRequested.has(group.name)) continue;
+  const proxyNames = group.proxies.filter(name => names.includes(name));
+  if (!proxyNames.length) continue;
+  const name = group.name + "-自动测速";
+  if (usedGroupNames.has(name) || names.includes(name)) continue;
+  usedGroupNames.add(name);
+  urlTestGroups.push({
+    name,
+    type: "url-test",
+    proxies: [...new Set(proxyNames)],
+    url: "https://www.gstatic.com/generate_204",
+    interval: 300,
+    tolerance: 50,
+    lazy: true
+  });
+}
+
 // 节点选择与家宽落地共享同一组候选项，互相独立选择，不互相引用。
 const selectableGroups = [
   ...[HK, JP, US, SG].filter(name => regionGroups.some(g => g.name === name && g.proxies[0] !== "DIRECT")),
   ...dynamicRegionNames,
   ...sourceGroups.map(g => g.name),
+  ...urlTestGroups.map(g => g.name),
   HOME_GROUP
 ];
 
@@ -265,6 +291,7 @@ config["proxy-groups"] = [
 
   // 基于 Sub-Store 节点 _subName/_subDisplayName 自动创建订阅分组。
   ...sourceGroups,
+  ...urlTestGroups,
 
   // 家庭内网：在家选择 DIRECT，外出时选择已导入的 Mihomo Tailscale 节点。
   {
